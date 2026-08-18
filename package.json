@@ -1,0 +1,13 @@
+{
+  "name": "callback-desk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Callback desk for the Apps 2.0 tracker",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.19.2",
+    "googleapis": "^140.0.1"
+  }
+}
