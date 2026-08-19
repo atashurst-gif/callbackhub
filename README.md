@@ -1,80 +1,98 @@
 # Callback Desk
 
-Browser console for today's callbacks on the **Apps 2.0** tracker
+Browser console over the **Apps 2.0** tracker
 (`16qnJ842lFAo-4FVhloipJMFdCs7Spc2hFgoWnVGwVUs`, tab `Apps 2.0`).
+Reads and writes the live sheet. No copy, no cache, no second database.
 
-Reads and writes the live sheet — no copy, no cache, no local database.
+Three tabs: **Desk**, **Chase**, **Performance**. Light and dark themes, remembered per browser.
 
-## What it does
+## Desk
 
-- Pulls every row where **Appointment (col H)** is today, sorted by **Time (col I)**, onto a
-  time spine with a live NOW marker.
-- At the due minute: card turns red and pulses, tab title flashes, favicon turns red,
-  a beep fires every 20s, and a desktop notification pops.
-- A disposition prompt opens automatically and can only be cleared with **Yes**, **No**,
-  or an explicit **5-minute snooze**. No silent skipping.
-- **No** writes `No` to **Answered (col J)** — the exact cell the poller reads to start
-  the CBNA chase in WATI. **Yes** writes `Yes` and stops it.
-- Per-client drawer: number as click-to-call, campaign, handler, existing notes,
-  CBNA1–5 chase history with replies, note box, status box.
-- Notes append to **col L** timestamped and stamped with the agent's name — never overwrite.
-- Red banner counts every past-dated row with a blank Answered cell, listed underneath
-  so the backlog gets cleared rather than buried.
-- Rows whose Appointment cell can't be read as a date are listed separately rather than
-  dropped silently.
+Everything on one screen, three columns, no scrolling between them:
 
-## Columns touched
+- **Needs answering** — due now, plus every past-dated row with a blank Answered cell
+- **Coming up** — the rest of today, nearest first
+- **Done today** — dispositioned, with the Yes/No chip
 
-| Written | Column |
-|---|---|
-| Answered | J |
-| Status | K |
-| Notes | L (append only) |
-| ReGen Handler | F (via `/api/handler`) |
+At the due minute: row pulses, tab title flashes, favicon goes red, beep every 20s,
+desktop notification, and a prompt opens that clears only with **Yes**, **No**, or an
+explicit 5-minute snooze.
 
-Everything else is read-only. Column order is hard-coded in `COL` in `server.js` —
-if the sheet is ever reordered, that object is the only thing to change.
+The header carries the live answer rate for today with a yes/no/not-set bar underneath.
 
-Every write re-reads the target row first and aborts with a 409 if the Name/Number no
-longer match, so the poller's purge function deleting rows can't cause a mis-write.
+## Chase
 
-## Deploy (Railway)
+Every row marked **No** that has no outcome recorded. Four tiles: open chases, chase
+exhausted (all 5 CBNAs fired), replied, closed. The table shows stage `n/5`, days since
+the last CBNA, and whether a Response cell is filled.
+
+The fix for leads going quiet is **Chase outcome (col V)**. A No stays on this tab until
+someone sets one of:
+
+`Still chasing` · `Reached — booked again` · `Reached — not proceeding` ·
+`Wrong number` · `Gave up — no contact`
+
+`Still chasing` and blank both count as open. Anything else closes it. Nothing falls off
+by going quiet — it falls off when a person decides it should.
+
+### WATI reply lookup (optional)
+
+Set `WATI_BASE_URL` and `WATI_TOKEN` and each chase row gets a **Check WATI** button that
+pulls the message history for that number and reports the last inbound message, or
+"never replied". This is the truth check — it doesn't depend on the Zapier Response-column
+pull having worked.
+
+Results cache for 30 minutes per number and only fire on click, so this cannot repeat the
+29,000-calls-a-day quota problem.
+
+Without those vars the tab still works from the sheet columns and says
+`COULD NOT VERIFY — not configured` rather than pretending.
+
+## Performance
+
+Answer rate for today, last 7 days, last 30 days, plus disposition compliance (how many
+past callbacks still have no Yes/No). A 14-day stacked bar chart, and breakdowns by
+campaign and by handler.
+
+Answer rate = Yes ÷ (Yes + No). Disposition rate = (Yes + No) ÷ total.
+
+## Columns
+
+| Written | Column | Note |
+|---|---|---|
+| Answered | J | `No` starts the CBNA chase |
+| Status | K | |
+| Notes | L | append only, timestamped and initialled |
+| Chase Outcome | **V** | new — added by this app |
+| Outcome Updated | **W** | new — added by this app |
+
+V and W are appended after CBNA5. Nothing before them moves, so the poller's index-based
+reads and writes are unaffected. Put headers in `V1` and `W1` before first use.
+
+Every write re-reads the target row and aborts with a 409 if Name/Number no longer match,
+so the purge function deleting rows can't cause a mis-write.
+
+## Run it
+
+The service account key can be supplied either way — raw JSON or the base64 form already
+on the poller:
 
 ```bash
-railway status 2>&1 | grep -E "Project|Service"
+GOOGLE_SERVICE_ACCOUNT_B64="<same value as on w0-poller>" node server.js
 ```
 
-Then set the variables:
-
-- `GOOGLE_SERVICE_ACCOUNT_JSON` — the full `ukdt-automation@ukdt-automation-service.iam.gserviceaccount.com` key JSON, one line
-- `SHEET_ID` — optional, defaults to Apps 2.0
-- `SHEET_TAB` — optional, defaults to `Apps 2.0`
-- `ACCESS_PIN` — optional; set it and the desk asks for a PIN before loading
-- `PORT` — Railway sets this
-
-The sheet must already be shared with that service account as **Editor**. It is, because
-the poller writes to it — but check sharing first if a 403 appears.
-
-## Local run
-
-```bash
-npm install
-GOOGLE_SERVICE_ACCOUNT_JSON="$(cat key.json | tr -d '\n')" node server.js
-# http://localhost:3000
-```
+Other vars: `SHEET_ID`, `SHEET_TAB`, `ACCESS_PIN`, `WATI_BASE_URL`, `WATI_TOKEN`, `PORT`.
 
 ## Test list
 
-1. `GET /api/health` → `"sheets":"OK"`, `"tabFound":true`. Anything else and it will say
-   `COULD NOT VERIFY` with the reason — it never fakes a pass.
-2. Open the URL, enter a name → today's bookings appear in time order with the NOW line
-   sitting between the last past slot and the next future one.
-3. Change one row's Time in the sheet to two minutes ahead → within 30s it re-sorts.
-   At the due minute: card pulses red, tab flashes, beep, prompt opens.
-4. Click **No** → sheet col J shows `No`, col L gains `[HH:MM DD/MM · name] Marked No`.
-   Poller picks it up on its next cycle and fires CBNA1.
-5. Click **Yes** on another → col J shows `Yes`, drawer opens for the status.
-6. Add a note → appended on a new line in col L, existing note text untouched.
-7. Delete a row above a live one in the sheet, then disposition the live one → 409 and
-   "Row … no longer matches. Refresh and retry." rather than writing to the wrong client.
-8. Switch to another tab with one due → tab title alternates and the favicon goes red.
+1. `/api/health` → `"sheets":"OK"`, `"tabFound":true`.
+2. Desk loads with three populated columns; the header answer rate matches the counts.
+3. Toggle light/dark; reload — the choice sticks.
+4. Set one row's Time two minutes ahead → at the due minute it pulses, the tab flashes,
+   and the prompt opens. Snooze it; it returns in five.
+5. Click **No** → col J shows `No`, col L gains a stamped line, the row appears on Chase.
+6. On Chase, set an outcome → col V and W fill, the row leaves the open list.
+7. Performance → today's tile matches the header; the 14-day bars have no gaps where
+   there were bookings.
+8. With WATI vars set, **Check WATI** on one row returns a last-reply date or
+   "never replied". Without them it says not configured.
