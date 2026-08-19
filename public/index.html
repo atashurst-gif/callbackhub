@@ -6,7 +6,7 @@
 <title>Callback Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root[data-theme="dark"]{
   --bg:#090C12; --surf:#121822; --surf-2:#19212E; --line:#242E3D;
@@ -24,8 +24,9 @@
 
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
-.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:15px;
+  -webkit-font-smoothing:antialiased;font-feature-settings:'cv05' 1,'ss01' 1}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1,'zero' 1;letter-spacing:-.01em}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--now);outline-offset:3px}
@@ -37,7 +38,9 @@ input,textarea,select{font:inherit;color:inherit}
 header{display:flex;align-items:center;gap:18px;padding:13px 26px;flex-wrap:wrap}
 .brand{font-size:15px;font-weight:700;letter-spacing:-.01em}
 .brand em{font-style:normal;color:var(--faint);font-weight:500}
-#clock{font-size:16px;font-weight:600;color:var(--dim)}
+.stamp{display:flex;align-items:baseline;gap:9px}
+#clock{font-size:16px;font-weight:600;color:var(--text)}
+#today{font-size:13px;font-weight:500;color:var(--faint)}
 nav{display:flex;gap:2px;background:var(--surf);border:1px solid var(--line);padding:3px;border-radius:12px}
 nav button{padding:7px 17px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--dim);position:relative}
 nav button.on{background:var(--surf-2);color:var(--text)}
@@ -111,6 +114,9 @@ input[type=date],input[type=time]{width:100%;background:var(--bg);border:1px sol
 .item .nm{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .sm{font-size:12.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item.soon .t{color:var(--soon)}
+.item.ahead{opacity:.72}
+.item.ahead .t{color:var(--faint)}
+.stack.ahead{border-style:dashed}
 .item.answered{opacity:.62}
 .item.answered .t{color:var(--done)}
 
@@ -183,7 +189,7 @@ input[type=text],select{width:100%;background:var(--bg);border:1px solid var(--l
 <div id="app">
   <header>
     <div class="brand">Callback Desk <em>· Apps 2.0</em></div>
-    <div id="clock" class="mono">--:--</div>
+    <div class="stamp"><div id="clock" class="mono">--:--</div><div id="today" class="mono"></div></div>
     <nav>
       <button data-tab="desk" class="on">Today</button>
       <button data-tab="chase">Chase<b id="badgeChase" style="display:none">0</b></button>
@@ -207,6 +213,7 @@ input[type=text],select{width:100%;background:var(--bg);border:1px solid var(--l
           <div class="sec">
             <header><span class="lbl">Rest of today</span><em id="cNext"></em></header>
             <div class="stack" id="listNext"></div>
+            <div id="tomorrowSlot"></div>
           </div>
           <div class="sec">
             <header><span class="lbl">Done</span><em id="cDone"></em></header>
@@ -387,6 +394,14 @@ function renderDesk(){
   $('listNext').innerHTML = rest.length ? rest.map(itemHtml).join('') : '<div class="blank">Nothing else booked today.</div>';
   $('listDone').innerHTML = done.length ? done.map(itemHtml).join('') : '<div class="blank">Nothing dispositioned yet.</div>';
 
+  var tm=S.data.tomorrows||[];
+  $('tomorrowSlot').innerHTML = tm.length
+    ? '<header style="padding:26px 0 11px;display:flex;align-items:baseline;gap:10px">'+
+      '<span class="lbl">Tomorrow</span><em style="font-style:normal;margin-left:auto;font-size:13px;color:var(--faint);font-weight:600">'+
+      tm.length+' booked</em></header><div class="stack ahead">'+tm.map(aheadHtml).join('')+'</div>'
+    : '<header style="padding:26px 0 11px"><span class="lbl">Tomorrow</span></header>'+
+      '<div class="stack"><div class="blank">Nothing booked for tomorrow yet.</div></div>';
+
   var n=S.data.outstandingTotal||0;
   $('nudge').innerHTML = n ? '<div class="nudge"><b>'+n+'</b> callback'+(n>1?'s from earlier days have':' from an earlier day has')+
     ' no Yes/No yet \u2014 the chase can\u2019t start on them.<button class="btn sm" id="goChase">Open Chase</button></div>' : '';
@@ -457,6 +472,18 @@ function itemHtml(cb){
     '<div class="mid"><div class="nm">'+esc(cb.name||'(no name)')+'</div>'+
     '<div class="sm mono">'+sm.join(' \u00B7 ')+'</div></div>'+right+'</div>';
 }
+function aheadHtml(cb){
+  var sm=[esc(cb.number)];
+  if(cb.campaign) sm.push(esc(cb.campaign));
+  if(cb.handler) sm.push(esc(cb.handler));
+  return '<div class="item ahead" data-row="'+cb.row+'">'+
+    '<div class="t mono">'+esc(cb.time||'--:--')+'</div>'+
+    '<div class="mid"><div class="nm">'+esc(cb.name||'(no name)')+'</div>'+
+    '<div class="sm mono">'+sm.join(' \u00B7 ')+'</div></div>'+
+    (cb.answered?'<span class="chip '+(cb.answered.toLowerCase().charAt(0)==='y'?'y':'n')+'">'+esc(cb.answered)+'</span>':'')+
+    '</div>';
+}
+
 function bindItems(){
   Array.prototype.forEach.call(document.querySelectorAll('.item[data-row]'),function(el){
     el.onclick=function(e){
@@ -769,7 +796,11 @@ function applyTheme(){
 $('themeToggle').onclick=function(){S.theme=S.theme==='dark'?'light':'dark';localStorage.setItem('cd_theme',S.theme);applyTheme();};
 applyTheme();
 
+function stampDate(){
+  $('today').textContent = new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+}
 setInterval(function(){$('clock').textContent=hhmm(new Date());},1000);
+setInterval(stampDate,60000); stampDate();
 setInterval(function(){ if(S.data) renderCurrent(); },15000);
 setInterval(tickAlerts,900);
 setInterval(tickPreAlert,5000);

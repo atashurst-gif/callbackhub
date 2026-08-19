@@ -335,7 +335,10 @@ router.get('/api/callbacks', async (req, res) => {
   try {
     const all = await readAll();
     const today = londonToday();
+    const tomorrow = shiftDays(today, 1);
     const todays = all.filter(r => r.appointment === today)
+      .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+    const tomorrows = all.filter(r => r.appointment === tomorrow)
       .sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
     const outstanding = all.filter(r => r.appointment && r.appointment < today && !r.answered)
       .sort((a, b) => (b.appointment + (b.time || '')).localeCompare(a.appointment + (a.time || '')));
@@ -345,6 +348,8 @@ router.get('/api/callbacks', async (req, res) => {
     res.json({
       today, serverTime: londonNowHM(),
       callbacks: todays,
+      tomorrow,
+      tomorrows,
       stats: bucket(todays),
       outstanding: outstanding.slice(0, 200),
       outstandingTotal: outstanding.length,
