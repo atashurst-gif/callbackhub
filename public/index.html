@@ -6,7 +6,7 @@
 <title>Callback Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root[data-theme="dark"]{
   --bg:#090C12; --surf:#121822; --surf-2:#19212E; --line:#242E3D;
@@ -24,8 +24,9 @@
 
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
-.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:15px;
+  -webkit-font-smoothing:antialiased;font-feature-settings:'cv05' 1,'ss01' 1}
+.mono{font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1,'zero' 1;letter-spacing:-.01em}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--now);outline-offset:3px}
@@ -37,7 +38,10 @@ input,textarea,select{font:inherit;color:inherit}
 header{display:flex;align-items:center;gap:18px;padding:13px 26px;flex-wrap:wrap}
 .brand{font-size:15px;font-weight:700;letter-spacing:-.01em}
 .brand em{font-style:normal;color:var(--faint);font-weight:500}
-#clock{font-size:16px;font-weight:600;color:var(--dim)}
+.stamp{display:flex;align-items:baseline;gap:8px;padding:5px 12px;border-radius:10px;background:var(--surf);border:1px solid var(--line)}
+#clock{font-size:16px;font-weight:700;color:var(--text)}
+#today{font-size:14px;font-weight:500;color:var(--dim)}
+#today::before{content:'\00B7';margin-right:8px;color:var(--line)}
 nav{display:flex;gap:2px;background:var(--surf);border:1px solid var(--line);padding:3px;border-radius:12px}
 nav button{padding:7px 17px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--dim);position:relative}
 nav button.on{background:var(--surf-2);color:var(--text)}
@@ -68,7 +72,7 @@ main{flex:1;overflow-y:auto;padding:6px 26px 80px}
 .hero .sub{margin-top:11px;font-size:15px;color:var(--dim);display:flex;gap:9px;flex-wrap:wrap;align-items:center}
 .hero .sub a{color:var(--now);text-decoration:none;font-weight:600}
 .hero .when{font-size:64px;font-weight:700;letter-spacing:-.05em;line-height:1}
-.hero .whenlbl{font-size:13px;color:var(--dim);margin-top:5px;text-align:right}
+.hero .whenlbl{font-size:14px;color:var(--dim);margin-top:6px;text-align:right;font-weight:500}
 .hero.live .when{color:var(--late)}
 .hero.pre{border-color:transparent;box-shadow:0 0 0 1px color-mix(in srgb,var(--soon) 30%,transparent),0 20px 50px color-mix(in srgb,var(--soon) 16%,transparent);
   background:linear-gradient(180deg,color-mix(in srgb,var(--soon) 12%,var(--surf)),var(--surf))}
@@ -106,13 +110,18 @@ input[type=date],input[type=time]{width:100%;background:var(--bg);border:1px sol
 .item{display:flex;gap:15px;align-items:center;padding:13px 17px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .12s}
 .item:last-child{border-bottom:0}
 .item:hover{background:var(--surf-2)}
-.item .t{font-size:16px;font-weight:600;min-width:52px;color:var(--dim)}
+.item .t{min-width:64px;color:var(--dim)}
+.item .t .hm{font-size:16px;font-weight:600;display:block;line-height:1.1;color:var(--text)}
+.item .t .dm{font-size:11px;font-weight:500;color:var(--faint);display:block;margin-top:2px}
 .item .mid{flex:1;min-width:0}
 .item .nm{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .sm{font-size:12.5px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item.soon .t{color:var(--soon)}
+.item.soon .t .hm{color:var(--soon)}
+.item.ahead{opacity:.72}
+.item.ahead .t .hm{color:var(--faint)}
+.stack.ahead{border-style:dashed}
 .item.answered{opacity:.62}
-.item.answered .t{color:var(--done)}
+.item.answered .t .hm{color:var(--done)}
 
 .chip{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:4px 8px;border-radius:6px;border:1px solid var(--line);color:var(--faint);white-space:nowrap}
 .chip.y{color:var(--done);border-color:color-mix(in srgb,var(--done) 42%,transparent)}
@@ -183,7 +192,6 @@ input[type=text],select{width:100%;background:var(--bg);border:1px solid var(--l
 <div id="app">
   <header>
     <div class="brand">Callback Desk <em>· Apps 2.0</em></div>
-    <div id="clock" class="mono">--:--</div>
     <nav>
       <button data-tab="desk" class="on">Today</button>
       <button data-tab="chase">Chase<b id="badgeChase" style="display:none">0</b></button>
@@ -195,6 +203,7 @@ input[type=text],select{width:100%;background:var(--bg);border:1px solid var(--l
       <button class="link" id="themeToggle">light</button>
       <button class="link" id="soundToggle">sound on</button>
       <span id="syncState" class="mono" style="font-size:11.5px;color:var(--faint)"></span>
+      <div class="stamp"><div id="clock" class="mono">--:--</div><div id="today" class="mono"></div></div>
     </div>
   </header>
 
@@ -207,6 +216,7 @@ input[type=text],select{width:100%;background:var(--bg);border:1px solid var(--l
           <div class="sec">
             <header><span class="lbl">Rest of today</span><em id="cNext"></em></header>
             <div class="stack" id="listNext"></div>
+            <div id="tomorrowSlot"></div>
           </div>
           <div class="sec">
             <header><span class="lbl">Done</span><em id="cDone"></em></header>
@@ -316,6 +326,22 @@ function relative(cb){ var m=minsUntil(cb);
   if(m<=-60) return Math.floor(-m/60)+'h '+(-m%60)+'m late';
   if(m<0) return -m+'m late'; if(m===0) return 'now';
   if(m<60) return 'in '+m+'m'; return 'in '+Math.floor(m/60)+'h '+(m%60)+'m'; }
+// Every time carries its date — a bare "16:00" reads as today even when it isn't.
+function shortDate(iso){
+  if(!iso) return '';
+  var p=iso.split('-');
+  return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+}
+function stampCell(cb){
+  return '<div class="t mono"><span class="hm">'+esc(cb.time||'--:--')+'</span>'+
+    '<span class="dm">'+esc(shortDate(cb.appointment)||'\u2014')+'</span></div>';
+}
+
+function longDate(iso){
+  if(!iso) return '';
+  var p=iso.split('-');
+  return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+}
 function tel(n){var t=String(n||'').replace(/\s/g,'');return /^7\d{9}$/.test(t)?'0'+t:t;}
 
 /* ---------- alerts ---------- */
@@ -387,6 +413,14 @@ function renderDesk(){
   $('listNext').innerHTML = rest.length ? rest.map(itemHtml).join('') : '<div class="blank">Nothing else booked today.</div>';
   $('listDone').innerHTML = done.length ? done.map(itemHtml).join('') : '<div class="blank">Nothing dispositioned yet.</div>';
 
+  var tm=S.data.tomorrows||[];
+  $('tomorrowSlot').innerHTML = tm.length
+    ? '<header style="padding:26px 0 11px;display:flex;align-items:baseline;gap:10px">'+
+      '<span class="lbl">Tomorrow</span><em style="font-style:normal;margin-left:auto;font-size:13px;color:var(--faint);font-weight:600">'+
+      tm.length+' booked</em></header><div class="stack ahead">'+tm.map(aheadHtml).join('')+'</div>'
+    : '<header style="padding:26px 0 11px"><span class="lbl">Tomorrow</span></header>'+
+      '<div class="stack"><div class="blank">Nothing booked for tomorrow yet.</div></div>';
+
   var n=S.data.outstandingTotal||0;
   $('nudge').innerHTML = n ? '<div class="nudge"><b>'+n+'</b> callback'+(n>1?'s from earlier days have':' from an earlier day has')+
     ' no Yes/No yet \u2014 the chase can\u2019t start on them.<button class="btn sm" id="goChase">Open Chase</button></div>' : '';
@@ -408,7 +442,10 @@ function heroHtml(cb, waitingCount){
   var label = live ? (waitingCount>1 ? 'Due now \u00B7 '+waitingCount+' waiting' : 'Due now')
             : pre ? 'Starting shortly' : 'Up next';
   var when = live ? (cb.time||'--:--') : (cb.time||'--:--');
-  var whenLbl = live ? relative(cb) : 'at '+(cb.timeRaw||cb.time||'');
+  var dayName = cb.appointment===(S.data&&S.data.today) ? 'Today'
+              : cb.appointment===(S.data&&S.data.tomorrow) ? 'Tomorrow'
+              : longDate(cb.appointment);
+  var whenLbl = live ? (dayName+' \u00B7 '+relative(cb)) : (dayName+' at '+(cb.timeRaw||cb.time||''));
 
   var sub=[];
   sub.push('<a href="tel:'+esc(tel(cb.number))+'" class="mono">'+esc(cb.number||'')+'</a>');
@@ -453,10 +490,22 @@ function itemHtml(cb){
     ? '<span class="chip '+(cb.answered.toLowerCase().charAt(0)==='y'?'y':'n')+'">'+esc(cb.answered)+'</span>'
     : '<button class="btn sm" data-dispo="'+cb.row+'">Yes / No</button>';
   return '<div class="'+cls.join(' ')+'" data-row="'+cb.row+'">'+
-    '<div class="t mono">'+esc(cb.time||'--:--')+'</div>'+
+    stampCell(cb)+
     '<div class="mid"><div class="nm">'+esc(cb.name||'(no name)')+'</div>'+
     '<div class="sm mono">'+sm.join(' \u00B7 ')+'</div></div>'+right+'</div>';
 }
+function aheadHtml(cb){
+  var sm=[esc(cb.number)];
+  if(cb.campaign) sm.push(esc(cb.campaign));
+  if(cb.handler) sm.push(esc(cb.handler));
+  return '<div class="item ahead" data-row="'+cb.row+'">'+
+    stampCell(cb)+
+    '<div class="mid"><div class="nm">'+esc(cb.name||'(no name)')+'</div>'+
+    '<div class="sm mono">'+sm.join(' \u00B7 ')+'</div></div>'+
+    (cb.answered?'<span class="chip '+(cb.answered.toLowerCase().charAt(0)==='y'?'y':'n')+'">'+esc(cb.answered)+'</span>':'')+
+    '</div>';
+}
+
 function bindItems(){
   Array.prototype.forEach.call(document.querySelectorAll('.item[data-row]'),function(el){
     el.onclick=function(e){
@@ -769,7 +818,11 @@ function applyTheme(){
 $('themeToggle').onclick=function(){S.theme=S.theme==='dark'?'light':'dark';localStorage.setItem('cd_theme',S.theme);applyTheme();};
 applyTheme();
 
+function stampDate(){
+  $('today').textContent = new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+}
 setInterval(function(){$('clock').textContent=hhmm(new Date());},1000);
+setInterval(stampDate,60000); stampDate();
 setInterval(function(){ if(S.data) renderCurrent(); },15000);
 setInterval(tickAlerts,900);
 setInterval(tickPreAlert,5000);
